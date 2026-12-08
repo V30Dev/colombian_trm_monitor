@@ -33,5 +33,11 @@ $ python trm_monitor.py
 TRM: $3.523,12 COP · valid from 05/12/2026 to 07/12/2026
 ```
 
+```
+$ python trm_monitor.py --usd 1500
+TRM: $3.490,52 COP · valid from 08/12/2026 to 09/12/2026
+USD $1,500.00 = COP $5.235.780,00
+```
+
 ## What I learned
 > 🚧 Work in progress

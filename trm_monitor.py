@@ -1,8 +1,8 @@
+import argparse
 import requests
 from datetime import date, datetime
 
 TRM_API_URL = 'https://www.datos.gov.co/resource/32sa-8pi3.json'
-
 
 
 def http_error_message(status):
@@ -16,12 +16,10 @@ def http_error_message(status):
 		return 'ERROR: Unhandled error'
 
 
-
 def to_colombian_value(value):
 	us_format = f"{value:,.2f}"
 	swap = str.maketrans(',.','.,')
 	return us_format.translate(swap)
-
 
 
 def format_trm(record):
@@ -30,7 +28,6 @@ def format_trm(record):
 	colombian_value = to_colombian_value(record['valor'])
 
 	return f"TRM: ${colombian_value} {record['unidad']} · valid from {from_date} to {to_date}"
-
 
 
 def get_trm(target_date):
@@ -52,13 +49,31 @@ def get_trm(target_date):
 	return record
 	
 
+def usd_to_cop(usd, trm_value):
+	return trm_value*usd	
+
 
 def main():
+	parser = argparse.ArgumentParser(description="Gets today's colombian TRM and optionally converts USD to COP")
+	parser.add_argument('--usd', type=float, help='Value in USD')
+	args = parser.parse_args()
+
+	has_usd = args.usd is not None
+
+	if has_usd and args.usd <= 0:
+		parser.error(message='--usd must be a positive amount')
+
 	today = date.today()
 
 	try:
-		trm = get_trm(today)
-		print(format_trm(trm))
+		trm_record = get_trm(today)
+		print(format_trm(trm_record))
+
+		if has_usd:
+			usd_value = args.usd
+			cop_value = usd_to_cop(usd_value, trm_record['valor'])		
+			print(f"USD ${usd_value:,.2f} = COP ${to_colombian_value(cop_value)}")
+
 	except ValueError as error:
 		print(error)
 	except requests.exceptions.ConnectionError:
@@ -70,7 +85,6 @@ def main():
 		print(http_error_message(status))
 	except requests.exceptions.RequestException:
 		print('ERROR: unhandled error')
-
 
 
 if __name__ == '__main__':
