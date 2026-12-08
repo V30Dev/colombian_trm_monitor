@@ -1,5 +1,5 @@
 import requests
-from datetime import date
+from datetime import date, datetime
 
 TRM_API_URL = 'https://www.datos.gov.co/resource/32sa-8pi3.json'
 
@@ -17,12 +17,28 @@ def http_error_message(status):
 
 
 
+def to_colombian_value(value):
+	us_format = f"{value:,.2f}"
+	swap = str.maketrans(',.','.,')
+	return us_format.translate(swap)
+
+
+
+def format_trm(record):
+	from_date = record['vigenciadesde'].strftime('%d/%m/%Y')
+	to_date = record['vigenciahasta'].strftime('%d/%m/%Y')
+	colombian_value = to_colombian_value(record['valor'])
+
+	return f"TRM: ${colombian_value} {record['unidad']} · valid from {from_date} to {to_date}"
+
+
+
 def get_trm(target_date):
 	date_str = target_date.isoformat()
 	params = {'$where': f"vigenciadesde <= '{date_str}' AND vigenciahasta >= '{date_str}'"}
 	
 	response = requests.get(TRM_API_URL, params=params, timeout=10)
-	response.raise_for_status()	
+	response.raise_for_status()
 	data = response.json()
 
 	if not data:
@@ -30,6 +46,9 @@ def get_trm(target_date):
 
 	record = data[0]
 	record['valor'] = float(record['valor'])
+	record['vigenciadesde'] = datetime.fromisoformat(record['vigenciadesde']).date()
+	record['vigenciahasta'] = datetime.fromisoformat(record['vigenciahasta']).date()
+
 	return record
 	
 
@@ -39,7 +58,7 @@ def main():
 
 	try:
 		trm = get_trm(today)
-		print(trm)
+		print(format_trm(trm))
 	except ValueError as error:
 		print(error)
 	except requests.exceptions.ConnectionError:
