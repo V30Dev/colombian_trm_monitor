@@ -1,8 +1,25 @@
 import requests
+from datetime import date
 
-response = requests.get('https://www.datos.gov.co/resource/32sa-8pi3.json')
-print(response.status_code)
+TRM_API_URL = 'https://www.datos.gov.co/resource/32sa-8pi3.json'
 
-data = response.json()
-print(len(data))
-print(f"- {data[0]}")
+
+def get_trm(target_date):
+    date_str = target_date.isoformat()
+    params = {'$where': f"vigenciadesde <= '{date_str}' AND vigenciahasta >= '{date_str}'"}
+    response = requests.get(TRM_API_URL, params=params)
+
+    record = response.json()[0]
+    record['valor'] = float(record['valor'])
+    
+    return record
+
+
+def main():
+    today = date.today()
+    trm = get_trm(today)
+    print(trm)
+
+
+if __name__ == '__main__':
+    main()
