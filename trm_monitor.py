@@ -1,6 +1,9 @@
+import os
 import argparse
-import requests
 from datetime import date, datetime
+
+import requests
+from dotenv import load_dotenv
 
 TRM_API_URL = 'https://www.datos.gov.co/resource/32sa-8pi3.json'
 
@@ -50,7 +53,20 @@ def get_trm(target_date):
 	
 
 def usd_to_cop(usd, trm_value):
-	return trm_value*usd	
+	return trm_value*usd
+
+
+def get_alert_threshold():
+	raw = os.getenv('TRM_ALERT_THRESHOLD')
+
+	if not raw:
+		return None
+
+	try:
+		threshold = float(raw)
+		return threshold
+	except ValueError:
+		raise ValueError(f"Invalid TRM_ALERT_THRESHOLD: '{raw}' is not a number")	
 
 
 def main():
@@ -63,15 +79,26 @@ def main():
 	if has_usd and args.usd <= 0:
 		parser.error(message='--usd must be a positive amount')
 
+	load_dotenv()
+	try:
+		threshold = get_alert_threshold()
+	except ValueError as error:
+		print(f"⚠️  {error}")
+		return
+
 	today = date.today()
 
 	try:
 		trm_record = get_trm(today)
+		
+		if threshold is not None and trm_record['valor'] > threshold:
+			print(f"⚠️  Alert: TRM is above ${to_colombian_value(threshold)}⚠️")
+
 		print(format_trm(trm_record))
 
 		if has_usd:
 			usd_value = args.usd
-			cop_value = usd_to_cop(usd_value, trm_record['valor'])		
+			cop_value = usd_to_cop(usd_value, trm_record['valor'])
 			print(f"USD ${usd_value:,.2f} = COP ${to_colombian_value(cop_value)}")
 
 	except ValueError as error:
